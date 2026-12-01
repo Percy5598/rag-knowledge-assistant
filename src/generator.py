@@ -1,31 +1,27 @@
 
 import os
-import streamlit as st
+from dotenv import load_dotenv
 from google import genai
 from google.genai import errors
 
-try:
-    api_key = st.secrets["GEMINI_API_KEY"]
-except Exception:
-    api_key = os.getenv("GEMINI_API_KEY")
+load_dotenv()
 
-if not api_key:
-    raise ValueError("GEMINI_API_KEY is missing")
+API_KEY = os.getenv("GEMINI_API_KEY")
 
-client = genai.Client(api_key=api_key)
+client = genai.Client(api_key=API_KEY)
 
-MODEL_NAME = "gemini-2.5-flash"
+MODEL_NAME = "gemini-3.8-flash"
 
 
 def generate_answer(prompt: str) -> str:
     try:
-        response = client.models.generate_content(
+        interaction = client.interactions.create(
             model=MODEL_NAME,
-            contents=prompt,
+            input=prompt
         )
-        return response.text or "No response generated."
+
+        return interaction.output_text or "No response generated."
 
     except errors.APIError as e:
-        st.error(f"Gemini HTTP Status: {e.code}")
-        st.error(f"Gemini Error Message: {e.message}")
-        return "Gemini API request failed."
+        print(f"Gemini API error: {e.code} - {e.message}")
+        return "The API service is temporarily unavailable."
