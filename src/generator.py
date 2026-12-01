@@ -26,5 +26,6 @@ def generate_answer(prompt: str) -> str:
         return response.text or "No response generated."
 
     except errors.APIError as e:
-        print(f"Gemini API error: {e.code} - {e.message}")
-        return "Gemini API error. Check application logs."
+        st.error(f"Gemini HTTP Status: {e.code}")
+        st.error(f"Gemini Error Message: {e.message}")
+        return "Gemini API request failed."
