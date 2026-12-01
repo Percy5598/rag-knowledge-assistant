@@ -4,17 +4,27 @@ import streamlit as st
 from google import genai
 from google.genai import errors
 
-api_key = st.secrets.get("GEMINI_API_KEY")
+try:
+    api_key = st.secrets["GEMINI_API_KEY"]
+except Exception:
+    api_key = os.getenv("GEMINI_API_KEY")
+
+if not api_key:
+    raise ValueError("GEMINI_API_KEY is missing")
 
 client = genai.Client(api_key=api_key)
 
-try:
-    response = client.models.generate_content(
-        model="gemini-3.8-flash",
-        contents="Reply with exactly: Gemini works"
-    )
-    st.success(response.text)
+MODEL_NAME = "gemini-3.8-flash"
 
-except errors.APIError as e:
-    st.error(f"HTTP status: {e.code}")
-    st.error(f"API message: {e.message}")
+
+def generate_answer(prompt: str) -> str:
+    try:
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=prompt,
+        )
+        return response.text or "No response generated."
+
+    except errors.APIError as e:
+        print(f"Gemini API error: {e.code} - {e.message}")
+        return "Gemini API error. Check application logs."
