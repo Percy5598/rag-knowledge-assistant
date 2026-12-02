@@ -1,43 +1,30 @@
 
 import os
-import time
-import logging
-
-from dotenv import load_dotenv
+import streamlit as st
 from google import genai
 from google.genai import errors
 
-load_dotenv()
+try:
+    api_key = st.secrets["GEMINI_API_KEY"]
+except Exception:
+    api_key = os.getenv("GEMINI_API_KEY")
 
-logging.basicConfig(level=logging.INFO)
+if not api_key:
+    raise ValueError("GEMINI_API_KEY is missing")
 
-API_KEY = os.getenv("GEMINI_API_KEY")
+client = genai.Client(api_key=api_key)
+
 MODEL_NAME = "gemini-3.8-flash"
-
-if not API_KEY:
-    raise ValueError("GEMINI_API_KEY is missing.")
-
-client = genai.Client(api_key=API_KEY)
 
 
 def generate_answer(prompt: str) -> str:
+    try:
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=prompt,
+        )
+        return response.text or "No response generated."
 
-    for attempt in range(3):
-        try:
-            response = client.interactions.create(
-                model=MODEL_NAME,
-                input=prompt
-            )
-
-            return response.output_text or "No response generated."
-
-        except errors.APIError as e:
-            logging.error(f"Gemini API error: {e.code} - {e.message}")
-
-            if e.code in (429, 500, 502, 503, 504) and attempt < 2:
-                time.sleep(2 ** (attempt + 1))
-                continue
-
-            return "The AI service is temporarily unavailable."
-
-    return "Unable to generate an answer. Please try again."
+    except errors.APIError as e:
+        print(f"Gemini API error: {e.code} - {e.message}")
+        return "Gemini API error. Check application logs."
